@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetToolkit — Subnet Calculator & Route Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0714;
+    --bg-soft: #0f0b1e;
+    --card: #150f27;
+    --card-border: rgba(255,255,255,0.07);
+    --accent-1: #7c5cff;
+    --accent-2: #c4a4ff;
+    --text-main: #f5f3ff;
+    --text-muted: #8b8a9e;
+    --text-dim: #58566b;
+    --danger: #ff5c7c;
+    --ok: #5cffb0;
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; }
+
+  body{
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(124,92,255,0.14), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(196,164,255,0.10), transparent 45%);
+    color: var(--text-main);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  h1,h2,h3, .display{
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  code, .mono{
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ---------- NAV ---------- */
+  nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 22px 48px;
+    border-bottom: 1px solid var(--card-border);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top:0;
+    background: rgba(10,7,20,0.75);
+    z-index: 10;
+  }
+
+  .logo{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:600;
+    font-size:18px;
+    letter-spacing:-0.02em;
+  }
+
+  .logo-mark{
+    width:26px; height:26px;
+    border-radius:7px;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px;
+    box-shadow: 0 0 18px rgba(124,92,255,0.55);
+  }
+
+  .tabs{
+    display:flex;
+    gap:6px;
+    background: var(--bg-soft);
+    border: 1px solid var(--card-border);
+    padding:4px;
+    border-radius: 10px;
+  }
+
+  .tab-btn{
+    background:transparent;
+    border:none;
+    color: var(--text-muted);
+    padding: 9px 18px;
+    border-radius:7px;
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+    transition: all 0.2s ease;
+  }
+
+  .tab-btn.active{
+    background: linear-gradient(135deg, var(--accent-1), #6a4bff);
+    color: white;
+    box-shadow: 0 4px 18px rgba(124,92,255,0.35);
+  }
+
+  .tab-btn:hover:not(.active){
+    color: var(--text-main);
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    text-align:center;
+    padding: 64px 24px 40px;
+  }
+
+  .eyebrow{
+    display:inline-block;
+    font-size:12px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color: var(--accent-2);
+    border: 1px solid rgba(196,164,255,0.25);
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 22px;
+    background: rgba(124,92,255,0.06);
+  }
+
+  .hero h1{
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height:1.15;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 span{
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  .hero p{
+    color: var(--text-muted);
+    font-size:16px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .divider{
+    width: 140px;
+    height:2px;
+    margin: 28px auto 0;
+    background: linear-gradient(90deg, transparent, var(--accent-1), var(--accent-2), transparent);
+  }
+
+  /* ---------- LAYOUT ---------- */
+  .stage{
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .panel{
+    display:none;
+  }
+  .panel.active{ display:block; }
+
+  .card{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 32px;
+  }
+
+  .grid-2{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 800px){
+    .grid-2{ grid-template-columns: 1fr; }
+    nav{ flex-direction:column; gap:16px; padding: 18px; }
+  }
+
+  label{
+    display:block;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight:500;
+  }
+
+  input, select{
+    width:100%;
+    background: var(--bg-soft);
+    border: 1px solid var(--card-border);
+    color: var(--text-main);
+    padding: 12px 14px;
+    border-radius: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    outline:none;
+    transition: border-color 0.15s ease;
+  }
+
+  input:focus, select:focus{
+    border-color: var(--accent-1);
+  }
+
+  .field{
+    margin-bottom: 18px;
+  }
+
+  .btn-primary{
+    background: linear-gradient(135deg, var(--accent-1), #6a4bff);
+    color:white;
+    border:none;
+    padding: 13px 22px;
+    border-radius: 9px;
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size: 14px;
+    cursor:pointer;
+    width:100%;
+    box-shadow: 0 4px 20px rgba(124,92,255,0.3);
+    transition: transform 0.15s ease;
+  }
+
+  .btn-primary:hover{ transform: translateY(-1px); }
+  .btn-primary:active{ transform: translateY(0); }
+
+  .error-msg{
+    color: var(--danger);
+    font-size: 13px;
+    margin-top: 10px;
+    display:none;
+  }
+
+  /* ---------- RESULTS ---------- */
+  .result-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .result-item{
+    background: var(--bg-soft);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .result-item .k{
+    font-size: 11px;
+    text-transform:uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .result-item .v{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: var(--accent-2);
+    word-break: break-all;
+  }
+
+  .placeholder-note{
+    color: var(--text-dim);
+    font-size: 14px;
+    text-align:center;
+    padding: 40px 0;
+  }
+
+  /* ---------- ROUTE FINDER ---------- */
+  .rf-controls{
+    display:flex;
+    gap: 14px;
+    align-items:flex-end;
+    margin-bottom: 22px;
+  }
+
+  .rf-controls .field{ flex:1; margin-bottom:0; }
+
+  #graphSvg{
+    width: 100%;
+    height: 380px;
+    background: var(--bg-soft);
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+  }
+
+  .edge-line{
+    stroke: rgba(255,255,255,0.14);
+    stroke-width: 2;
+    transition: all 0.3s ease;
+  }
+
+  .edge-line.on-path{
+    stroke: url(#pathGradient);
+    stroke-width: 4;
+    filter: drop-shadow(0 0 6px rgba(124,92,255,0.7));
+  }
+
+  .edge-label{
+    fill: var(--text-dim);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .node-circle{
+    fill: var(--card);
+    stroke: var(--accent-1);
+    stroke-width: 2;
+    transition: all 0.3s ease;
+  }
+
+  .node-circle.on-path{
+    fill: var(--accent-1);
+    filter: drop-shadow(0 0 10px rgba(124,92,255,0.9));
+  }
+
+  .node-label{
+    fill: var(--text-main);
+    font-size: 13px;
+    font-weight:600;
+    font-family: 'Space Grotesk', sans-serif;
+    text-anchor: middle;
+  }
+
+  .path-summary{
+    margin-top: 20px;
+    display:flex;
+    gap: 12px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+
+  .path-chip{
+    background: linear-gradient(135deg, rgba(124,92,255,0.18), rgba(196,164,255,0.1));
+    border: 1px solid rgba(124,92,255,0.3);
+    color: var(--accent-2);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+
+  .path-total{
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-left: auto;
+  }
+
+  .path-total b{ color: var(--ok); }
+
+  .section-title{
+    font-size: 13px;
+    text-transform:uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-mark">⌁</div>
+    NetToolkit
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="subnet">Subnet Calculator</button>
+    <button class="tab-btn" data-tab="route">Route Finder</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <span class="eyebrow">Layer 3 utilities</span>
+  <h1>Precision networking, <span>zero guesswork.</span></h1>
+  <p>Real subnet math and real shortest-path routing — the two things every network engineer checks by hand before they trust a diagram.</p>
+  <div class="divider"></div>
+</div>
+
+<div class="stage">
+
+  <!-- ================= SUBNET CALCULATOR ================= -->
+  <div class="panel active" id="panel-subnet">
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">Input</div>
+        <div class="field">
+          <label for="ipInput">IPv4 address</label>
+          <input type="text" id="ipInput" placeholder="192.168.1.0" value="192.168.1.0">
+        </div>
+        <div class="field">
+          <label for="cidrInput">CIDR prefix (/0 – /32)</label>
+          <input type="number" id="cidrInput" placeholder="24" min="0" max="32" value="24">
+        </div>
+        <button class="btn-primary" onclick="calculateSubnet()">Calculate subnet</button>
+        <div class="error-msg" id="subnetError"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Result</div>
+        <div id="subnetResults">
+          <div class="placeholder-note">Enter an address and prefix, then calculate.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ROUTE FINDER ================= -->
+  <div class="panel" id="panel-route">
+    <div class="card">
+      <div class="section-title">Find shortest path (Dijkstra's algorithm)</div>
+      <div class="rf-controls">
+        <div class="field">
+          <label for="fromNode">From node</label>
+          <select id="fromNode"></select>
+        </div>
+        <div class="field">
+          <label for="toNode">To node</label>
+          <select id="toNode"></select>
+        </div>
+        <button class="btn-primary" style="width:auto; padding:13px 26px;" onclick="findRoute()">Find route</button>
+      </div>
+
+      <svg id="graphSvg" viewBox="0 0 700 380">
+        <defs>
+          <linearGradient id="pathGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#7c5cff"/>
+            <stop offset="100%" stop-color="#c4a4ff"/>
+          </linearGradient>
+        </defs>
+        <g id="edgesGroup"></g>
+        <g id="nodesGroup"></g>
+      </svg>
+
+      <div class="path-summary" id="pathSummary" style="display:none;">
+        <span class="section-title" style="margin:0;">Path:</span>
+        <div id="pathChips" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        <span class="path-total">Total latency: <b id="pathTotal">0ms</b></span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   TAB SWITCHING
+   ========================================================= */
+var tabButtons = document.querySelectorAll('.tab-btn');
+tabButtons.forEach(function(btn){
+  btn.addEventListener('click', function(){
+    tabButtons.forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* =========================================================
+   SUBNET CALCULATOR
+   Real bitwise math — no string tricks.
+   ========================================================= */
+
+function ipToInt(ip){
+  var parts = ip.split('.');
+  if(parts.length !== 4) return null;
+  var result = 0;
+  for(var i=0; i<4; i++){
+    var octet = Number(parts[i]);
+    if(isNaN(octet) || octet < 0 || octet > 255 || parts[i].trim() === '') return null;
+    result = (result << 8) | octet;
+  }
+  return result >>> 0; // force unsigned 32-bit
+}
+
+function intToIp(int){
+  return [
+    (int >>> 24) & 255,
+    (int >>> 16) & 255,
+    (int >>> 8) & 255,
+    int & 255
+  ].join('.');
+}
+
+function calculateSubnet(){
+  var ipStr = document.getElementById('ipInput').value.trim();
+  var cidr = Number(document.getElementById('cidrInput').value);
+  var errorBox = document.getElementById('subnetError');
+  var resultsBox = document.getElementById('subnetResults');
+
+  errorBox.style.display = 'none';
+
+  var ipInt = ipToInt(ipStr);
+  if(ipInt === null){
+    errorBox.textContent = 'That doesn\'t look like a valid IPv4 address (e.g. 192.168.1.0).';
+    errorBox.style.display = 'block';
+    return;
+  }
+  if(isNaN(cidr) || cidr < 0 || cidr > 32){
+    errorBox.textContent = 'CIDR prefix must be a number between 0 and 32.';
+    errorBox.style.display = 'block';
+    return;
+  }
+
+  // build the subnet mask from the prefix length
+  var maskInt = cidr === 0 ? 0 : (0xFFFFFFFF << (32 - cidr)) >>> 0;
+  var networkInt = (ipInt & maskInt) >>> 0;
+  var wildcardInt = (~maskInt) >>> 0;
+  var broadcastInt = (networkInt | wildcardInt) >>> 0;
+
+  var totalHosts = Math.pow(2, 32 - cidr);
+  var usableHosts, firstUsable, lastUsable;
+
+  if(cidr >= 31){
+    // /31 and /32 have no traditional usable host range
+    usableHosts = cidr === 32 ? 1 : 2;
+    firstUsable = intToIp(networkInt);
+    lastUsable = intToIp(broadcastInt);
+  } else {
+    usableHosts = totalHosts - 2;
+    firstUsable = intToIp(networkInt + 1);
+    lastUsable = intToIp(broadcastInt - 1);
+  }
+
+  var rows = [
+    ['Network address', intToIp(networkInt)],
+    ['Broadcast address', intToIp(broadcastInt)],
+    ['Subnet mask', intToIp(maskInt)],
+    ['Wildcard mask', intToIp(wildcardInt)],
+    ['Usable host range', firstUsable + ' — ' + lastUsable],
+    ['Usable hosts', usableHosts.toLocaleString()],
+    ['Total addresses', totalHosts.toLocaleString()],
+    ['CIDR notation', intToIp(networkInt) + '/' + cidr]
+  ];
+
+  var html = '<div class="result-grid">';
+  rows.forEach(function(row){
+    html += '<div class="result-item"><div class="k">' + row[0] + '</div><div class="v">' + row[1] + '</div></div>';
+  });
+  html += '</div>';
+  resultsBox.innerHTML = html;
+}
+
+/* =========================================================
+   ROUTE FINDER — Dijkstra's algorithm
+   Graph = simplified telecom backbone between German cities.
+   Weights = simulated latency in ms.
+   ========================================================= */
+
+var nodes = {
+  BER: {label:'Berlin',    x:480, y:60},
+  HAM: {label:'Hamburg',   x:360, y:40},
+  COL: {label:'Cologne',   x:150, y:140},
+  FRA: {label:'Frankfurt', x:280, y:190},
+  STU: {label:'Stuttgart', x:260, y:290},
+  MUN: {label:'Munich',    x:430, y:320},
+  LEI: {label:'Leipzig',   x:470, y:170},
+  DRE: {label:'Dresden',   x:560, y:210}
+};
+
+// undirected weighted edges: [nodeA, nodeB, latency in ms]
+var edges = [
+  ['HAM','BER', 12],
+  ['HAM','COL', 18],
+  ['COL','FRA', 9],
+  ['FRA','LEI', 14],
+  ['FRA','STU', 11],
+  ['STU','MUN', 10],
+  ['LEI','BER', 8],
+  ['LEI','DRE', 7],
+  ['DRE','MUN', 15],
+  ['BER','DRE', 13],
+  ['FRA','MUN', 20]
+];
+
+// build adjacency list from the edge list
+function buildGraph(){
+  var graph = {};
+  Object.keys(nodes).forEach(function(id){ graph[id] = {}; });
+  edges.forEach(function(e){
+    var a = e[0], b = e[1], w = e[2];
+    graph[a][b] = w;
+    graph[b][a] = w;
+  });
+  return graph;
+}
+
+var graph = buildGraph();
+
+// classic Dijkstra with a simple array-based "priority queue"
+// (not the most efficient implementation, but correct and easy to follow)
+function dijkstra(start, end){
+  var distances = {};
+  var previous = {};
+  var visited = {};
+  var unvisited = [];
+
+  Object.keys(nodes).forEach(function(id){
+    distances[id] = Infinity;
+    previous[id] = null;
+    unvisited.push(id);
+  });
+  distances[start] = 0;
+
+  while(unvisited.length > 0){
+    // find the unvisited node with the smallest known distance
+    var current = null;
+    var smallest = Infinity;
+    for(var i=0; i<unvisited.length; i++){
+      var id = unvisited[i];
+      if(distances[id] < smallest){
+        smallest = distances[id];
+        current = id;
+      }
+    }
+
+    if(current === null) break; // remaining nodes are unreachable
+    if(current === end) break;  // shortest path to target found
+
+    unvisited.splice(unvisited.indexOf(current), 1);
+    visited[current] = true;
+
+    var neighbors = graph[current];
+    for(var neighborId in neighbors){
+      if(visited[neighborId]) continue;
+      var newDist = distances[current] + neighbors[neighborId];
+      if(newDist < distances[neighborId]){
+        distances[neighborId] = newDist;
+        previous[neighborId] = current;
+      }
+    }
+  }
+
+  // walk backwards from end to start to build the path
+  var path = [];
+  var node = end;
+  while(node !== null){
+    path.unshift(node);
+    node = previous[node];
+  }
+
+  if(distances[end] === Infinity) return null; // no path exists
+
+  return { path: path, distance: distances[end] };
+}
+
+/* ---------- render the graph as SVG ---------- */
+var edgesGroup = document.getElementById('edgesGroup');
+var nodesGroup = document.getElementById('nodesGroup');
+
+function renderGraph(highlightPath){
+  highlightPath = highlightPath || [];
+  edgesGroup.innerHTML = '';
+  nodesGroup.innerHTML = '';
+
+  // helper: is this edge part of the highlighted path?
+  function edgeOnPath(a, b){
+    for(var i=0; i<highlightPath.length - 1; i++){
+      if((highlightPath[i] === a && highlightPath[i+1] === b) ||
+         (highlightPath[i] === b && highlightPath[i+1] === a)){
+        return true;
+      }
+    }
+    return false;
+  }
+
+  edges.forEach(function(e){
+    var a = nodes[e[0]], b = nodes[e[1]], w = e[2];
+    var onPath = edgeOnPath(e[0], e[1]);
+
+    var line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', a.x);
+    line.setAttribute('y1', a.y);
+    line.setAttribute('x2', b.x);
+    line.setAttribute('y2', b.y);
+    line.setAttribute('class', 'edge-line' + (onPath ? ' on-path' : ''));
+    edgesGroup.appendChild(line);
+
+    var midX = (a.x + b.x) / 2;
+    var midY = (a.y + b.y) / 2;
+    var text = document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x', midX);
+    text.setAttribute('y', midY - 5);
+    text.setAttribute('class', 'edge-label');
+    text.setAttribute('text-anchor','middle');
+    text.textContent = w + 'ms';
+    edgesGroup.appendChild(text);
+  });
+
+  Object.keys(nodes).forEach(function(id){
+    var n = nodes[id];
+    var onPath = highlightPath.indexOf(id) !== -1;
+
+    var circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx', n.x);
+    circle.setAttribute('cy', n.y);
+    circle.setAttribute('r', 16);
+    circle.setAttribute('class', 'node-circle' + (onPath ? ' on-path' : ''));
+    nodesGroup.appendChild(circle);
+
+    var label = document.createElementNS('http://www.w3.org/2000/svg','text');
+    label.setAttribute('x', n.x);
+    label.setAttribute('y', n.y - 24);
+    label.setAttribute('class', 'node-label');
+    label.textContent = n.label;
+    nodesGroup.appendChild(label);
+  });
+}
+
+function populateDropdowns(){
+  var fromSel = document.getElementById('fromNode');
+  var toSel = document.getElementById('toNode');
+  Object.keys(nodes).forEach(function(id){
+    var opt1 = document.createElement('option');
+    opt1.value = id;
+    opt1.textContent = nodes[id].label;
+    fromSel.appendChild(opt1);
+
+    var opt2 = document.createElement('option');
+    opt2.value = id;
+    opt2.textContent = nodes[id].label;
+    toSel.appendChild(opt2);
+  });
+  fromSel.value = 'COL';
+  toSel.value = 'DRE';
+}
+
+function findRoute(){
+  var from = document.getElementById('fromNode').value;
+  var to = document.getElementById('toNode').value;
+
+  if(from === to){
+    renderGraph([from]);
+    document.getElementById('pathSummary').style.display = 'none';
+    return;
+  }
+
+  var result = dijkstra(from, to);
+  var summaryBox = document.getElementById('pathSummary');
+
+  if(!result){
+    renderGraph([]);
+    summaryBox.style.display = 'flex';
+    document.getElementById('pathChips').innerHTML = '<span class="path-chip">No path found</span>';
+    document.getElementById('pathTotal').textContent = '—';
+    return;
+  }
+
+  renderGraph(result.path);
+
+  var chipsHtml = result.path.map(function(id){ return '<span class="path-chip">' + nodes[id].label + '</span>'; }).join('<span style="color:#58566b;">→</span>');
+  document.getElementById('pathChips').innerHTML = chipsHtml;
+  document.getElementById('pathTotal').textContent = result.distance + 'ms';
+  summaryBox.style.display = 'flex';
+}
+
+/* ---------- init ---------- */
+populateDropdowns();
+renderGraph([]);
+</script>
+
+</body>
+</html>
